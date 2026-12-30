@@ -15,7 +15,7 @@ data class ParsedAssistantOutput(
 object ActionProposalParser {
 
     private val proposalRegex = Regex(
-        "<action_proposal>\\s*(\\{.*?\\})\\s*</action_proposal>",
+        "<action_proposal>\\s*(.*?)\\s*</action_proposal>",
         setOf(RegexOption.DOT_MATCHES_ALL, RegexOption.IGNORE_CASE)
     )
 
