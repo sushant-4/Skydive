@@ -1,0 +1,114 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Default deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidWorkflow(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 120 &&
+             data.description is string && data.description.size() <= 500 &&
+             data.enabled is bool &&
+             data.scheduleMinutes is int && data.scheduleMinutes >= 0 && data.scheduleMinutes <= 10080 &&
+             data.stepsJson is string && data.stepsJson.size() <= 12000 &&
+             data.lastStatus is string && data.lastStatus.size() <= 200 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidAuditLog(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.source is string && data.source.size() >= 1 && data.source.size() <= 40 &&
+             data.actionId is string && data.actionId.size() >= 1 && data.actionId.size() <= 80 &&
+             data.targetSummary is string && data.targetSummary.size() <= 240 &&
+             data.riskLevel is string && data.riskLevel.size() >= 1 && data.riskLevel.size() <= 20 &&
+             data.outcome is string && data.outcome.size() >= 1 && data.outcome.size() <= 40 &&
+             data.details is string && data.details.size() <= 1000 &&
+             data.clientTimestampMs is int && data.clientTimestampMs >= 0 &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidConversation(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+             data.modelTierId is string && data.modelTierId.size() >= 1 && data.modelTierId.size() <= 40 &&
+             data.messageCount is int && data.messageCount >= 0 && data.messageCount <= 100000 &&
+             data.transcriptPreview is string && data.transcriptPreview.size() <= 4000 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    match /users/{userId}/workflows/{workflowId} {
+      allow get: if isOwner(userId) && isValidId(workflowId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) &&
+                       isValidId(workflowId) &&
+                       incoming().keys().hasAll(['userId', 'name', 'description', 'enabled', 'scheduleMinutes', 'stepsJson', 'lastStatus', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'name', 'description', 'enabled', 'scheduleMinutes', 'stepsJson', 'lastStatus', 'createdAt', 'updatedAt']) &&
+                       isValidWorkflow(incoming(), userId);
+      allow update: if isOwner(userId) &&
+                       isValidId(workflowId) &&
+                       isValidWorkflow(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['name', 'description', 'enabled', 'scheduleMinutes', 'stepsJson', 'lastStatus', 'updatedAt']);
+      allow delete: if isOwner(userId) && isValidId(workflowId);
+    }
+
+    match /users/{userId}/audit_logs/{logId} {
+      allow get: if isOwner(userId) && isValidId(logId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) &&
+                       isValidId(logId) &&
+                       incoming().keys().hasAll(['userId', 'source', 'actionId', 'targetSummary', 'riskLevel', 'outcome', 'details', 'clientTimestampMs', 'createdAt']) &&
+                       incoming().keys().hasOnly(['userId', 'source', 'actionId', 'targetSummary', 'riskLevel', 'outcome', 'details', 'clientTimestampMs', 'createdAt']) &&
+                       isValidAuditLog(incoming(), userId);
+      allow update: if isOwner(userId) &&
+                       isValidId(logId) &&
+                       isValidAuditLog(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['outcome', 'details', 'targetSummary']);
+      allow delete: if isOwner(userId) && isValidId(logId);
+    }
+
+    match /users/{userId}/conversations/{conversationId} {
+      allow get: if isOwner(userId) && isValidId(conversationId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) &&
+                       isValidId(conversationId) &&
+                       incoming().keys().hasAll(['userId', 'title', 'modelTierId', 'messageCount', 'transcriptPreview', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'title', 'modelTierId', 'messageCount', 'transcriptPreview', 'createdAt', 'updatedAt']) &&
+                       isValidConversation(incoming(), userId);
+      allow update: if isOwner(userId) &&
+                       isValidId(conversationId) &&
+                       isValidConversation(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['title', 'modelTierId', 'messageCount', 'transcriptPreview', 'updatedAt']);
+      allow delete: if isOwner(userId) && isValidId(conversationId);
+    }
+  }
+}

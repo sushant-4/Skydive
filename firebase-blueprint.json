@@ -1,0 +1,67 @@
+{
+  "entities": {
+    "CloudWorkflow": {
+      "title": "CloudWorkflow",
+      "description": "User-owned automation workflow synced optionally to Firestore.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "name": { "type": "string", "description": "Display name of the workflow." },
+        "description": { "type": "string", "description": "User description of the workflow." },
+        "enabled": { "type": "boolean", "description": "Whether the workflow is enabled." },
+        "scheduleMinutes": { "type": "integer", "description": "Periodic interval in minutes (0 for manual)." },
+        "stepsJson": { "type": "string", "description": "Serialized list of workflow steps." },
+        "lastStatus": { "type": "string", "description": "Summary of the most recent run." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation (FieldValue.serverTimestamp())." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update (FieldValue.serverTimestamp())." }
+      },
+      "required": ["userId", "name", "description", "enabled", "scheduleMinutes", "stepsJson", "lastStatus", "createdAt", "updatedAt"]
+    },
+    "CloudAuditLog": {
+      "title": "CloudAuditLog",
+      "description": "Immutable auditable record of an executed or denied JARVIS X action.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "source": { "type": "string", "description": "Origin of the action (assistant, workflow, quick_action, voice_wake)." },
+        "actionId": { "type": "string", "description": "Typed ActionRegistry identifier." },
+        "targetSummary": { "type": "string", "description": "Human-readable target summary." },
+        "riskLevel": { "type": "string", "description": "LOW, MEDIUM, or HIGH." },
+        "outcome": { "type": "string", "description": "succeeded, failed, cancelled, denied, or awaiting." },
+        "details": { "type": "string", "description": "Evidence or error message." },
+        "clientTimestampMs": { "type": "integer", "description": "Epoch milliseconds recorded on device." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation (FieldValue.serverTimestamp())." }
+      },
+      "required": ["userId", "source", "actionId", "targetSummary", "riskLevel", "outcome", "details", "clientTimestampMs", "createdAt"]
+    },
+    "CloudConversation": {
+      "title": "CloudConversation",
+      "description": "Synced summary metadata for a JARVIS X assistant conversation.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "title": { "type": "string", "description": "Conversation title." },
+        "modelTierId": { "type": "string", "description": "Selected Gemini tier ID." },
+        "messageCount": { "type": "integer", "description": "Number of turns in the session." },
+        "transcriptPreview": { "type": "string", "description": "Compact preview of recent messages." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation (FieldValue.serverTimestamp())." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update (FieldValue.serverTimestamp())." }
+      },
+      "required": ["userId", "title", "modelTierId", "messageCount", "transcriptPreview", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/workflows/{workflowId}": {
+      "schema": { "$ref": "#/entities/CloudWorkflow" },
+      "description": "Private user-scoped automation workflows."
+    },
+    "/users/{userId}/audit_logs/{logId}": {
+      "schema": { "$ref": "#/entities/CloudAuditLog" },
+      "description": "Private user-scoped action audit logs."
+    },
+    "/users/{userId}/conversations/{conversationId}": {
+      "schema": { "$ref": "#/entities/CloudConversation" },
+      "description": "Private user-scoped conversation summaries."
+    }
+  }
+}

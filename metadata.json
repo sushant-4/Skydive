@@ -1,0 +1,6 @@
+{
+  "name": "JARVIS X",
+  "description": "Intelligence. Automation. Control. Android AI companion with Gemini reasoning, voice control, and permission-aware OS automation.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
