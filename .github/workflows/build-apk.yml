@@ -39,10 +39,8 @@ jobs:
               -dname "CN=Android Debug,O=Android,C=US"
           fi
 
-      - name: Build Debug APK
-        run: |
-          chmod +x gradlew || true
-          ./gradlew :app:assembleDebug --stacktrace
+      - name: Run unit tests and build Debug APK
+        run: ./gradlew :app:testDebugUnitTest :app:assembleDebug --stacktrace
 
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
@@ -51,14 +49,15 @@ jobs:
           path: app/build/outputs/apk/debug/app-debug.apk
           retention-days: 30
 
-      - name: Publish latest APK to GitHub Releases
+      - name: Publish APK to GitHub Releases
         uses: softprops/action-gh-release@v2
         if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
         with:
-          tag_name: latest-apk
-          name: JARVIS X (Latest Debug APK)
+          tag_name: Skydive
+          name: Skydive AI
           body: |
-            Automated debug APK build for **JARVIS X** (Made with Sushant).
-            Download `app-debug.apk` below to install on Android 10+ devices.
+            Android APK for **JARVIS X** (Made with Sushant).
+            Download `app-debug.apk` below to install on Android 7.0+ devices.
+            This is a debug-signed APK; Android may ask you to allow installation from this source.
           files: app/build/outputs/apk/debug/app-debug.apk
           make_latest: true
